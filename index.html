@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackjack Basic Strategy Trainer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">♠</span>
+        <div class="brand-text">
+          <h1>Blackjack Trainer</h1>
+          <span class="brand-sub" id="rulesSummary">6 Decks · S17 · DAS · Surrender</span>
+        </div>
+      </div>
+
+      <div class="stats-strip" role="status" aria-live="polite">
+        <div class="stat-pill stat-bankroll">
+          <span class="stat-label">Bankroll</span>
+          <span class="stat-value" id="bankrollValue">$1,000</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-value" id="accuracyValue">—</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Streak</span>
+          <span class="stat-value" id="streakValue">0</span>
+        </div>
+        <button type="button" class="stat-pill stat-mistakes-btn" id="openMistakesBtn" title="Review session mistakes">
+          <span class="stat-label">Mistakes</span>
+          <span class="stat-value" id="mistakesValue">0</span>
+        </button>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="nav-btn" id="openChartBtn" title="Open Basic Strategy Chart (C)">
+          <span class="nav-icon" aria-hidden="true">▦</span>
+          <span>Chart</span>
+          <kbd>C</kbd>
+        </button>
+        <button type="button" class="nav-btn" id="openSettingsBtn" title="Table Rules &amp; Settings">
+          <span class="nav-icon" aria-hidden="true">⚙</span>
+          <span>Rules</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Blackjack Felt Table -->
+    <main class="table-stage" id="tableStage">
+      <div class="felt-arc" aria-hidden="true">
+        <span>BLACKJACK PAYS 3 TO 2</span>
+        <span class="felt-arc-sep">•</span>
+        <span id="feltRuleText">DEALER STANDS ON ALL 17s</span>
+      </div>
+
+      <div class="table-hud-row">
+        <div class="deal-mode-toggle" id="dealModeToggle" role="radiogroup" aria-label="Deal training mode">
+          <button type="button" class="deal-mode-btn is-active" data-deal-mode="all" role="radio" aria-checked="true" title="Deal normal random hands">
+            Regular
+          </button>
+          <button type="button" class="deal-mode-btn" data-deal-mode="pairs" role="radio" aria-checked="false" title="Deal only 2 same-rank cards (2,2 – A,A)">
+            Pairs
+          </button>
+          <button type="button" class="deal-mode-btn" data-deal-mode="soft" role="radio" aria-checked="false" title="Deal only 2 cards containing an Ace (A,2 – A,9)">
+            With Ace
+          </button>
+        </div>
+
+        <div class="shoe-pill" id="shoePill" title="Cards remaining in shoe">
+          <span class="shoe-dot"></span>
+          <span id="shoeCountText">312 cards</span>
+        </div>
+      </div>
+
+      <!-- Dealer Zone -->
+      <section class="hand-zone dealer-zone" aria-label="Dealer hand">
+        <div class="zone-header">
+          <span class="zone-title">Dealer</span>
+          <span class="score-badge" id="dealerScore" hidden>0</span>
+        </div>
+        <div class="cards-row dealer-cards" id="dealerCards">
+          <div class="empty-slot-placeholder">Dealer cards</div>
+        </div>
+      </section>
+
+      <!-- Separate Round Result & Strategy Coach Slots -->
+      <section class="status-stack">
+        <div class="round-result-slot" aria-live="polite">
+          <div class="round-result-pill" id="roundResultBanner" hidden>
+            <span class="round-result-icon" id="roundResultIcon">★</span>
+            <span class="round-result-headline" id="roundResultHeadline"></span>
+            <span class="round-result-sep" aria-hidden="true">·</span>
+            <span class="round-result-detail" id="roundResultDetail"></span>
+          </div>
+        </div>
+
+        <div class="coach-slot" aria-live="assertive">
+          <div class="coach-card coach-idle" id="coachBanner">
+            <div class="coach-main">
+              <span class="coach-icon" id="coachIcon">♣</span>
+              <div class="coach-copy">
+                <div class="coach-headline" id="coachHeadline">Place your bet and press Deal to begin</div>
+                <div class="coach-detail" id="coachDetail">Press <strong>Hint</strong> anytime during a hand to see the exact basic strategy play.</div>
+              </div>
+            </div>
+            <div class="coach-actions" id="coachActions" hidden>
+              <button type="button" class="coach-link-btn" id="coachViewChartBtn">View on Chart</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Player Zone (supports 1 to 4 split hands) -->
+      <section class="hand-zone player-zone" aria-label="Your hand">
+        <div class="player-hands-wrap" id="playerHands">
+          <div class="empty-slot-placeholder">Your hand</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Control Dock -->
+    <footer class="control-dock">
+      <!-- Betting / Deal Controls -->
+      <div class="dock-panel betting-panel" id="bettingPanel">
+        <div class="chips-group" aria-label="Chip denominations">
+          <button type="button" class="chip chip-5" data-chip="5">$5</button>
+          <button type="button" class="chip chip-25" data-chip="25">$25</button>
+          <button type="button" class="chip chip-100" data-chip="100">$100</button>
+          <button type="button" class="chip chip-500" data-chip="500">$500</button>
+        </div>
+
+        <div class="bet-box">
+          <div class="bet-readout">
+            <span class="bet-label">Bet</span>
+            <span class="bet-amount" id="stagedBetValue">$25</span>
+          </div>
+          <div class="bet-modifiers">
+            <button type="button" class="mini-btn" id="betClearBtn">Clear</button>
+            <button type="button" class="mini-btn" id="betHalfBtn">½</button>
+            <button type="button" class="mini-btn" id="betDoubleBtn">2×</button>
+          </div>
+        </div>
+
+        <div class="deal-group">
+          <button type="button" class="primary-deal-btn" id="dealBtn">
+            <span id="dealBtnLabel">Deal</span>
+            <kbd>Space</kbd>
+          </button>
+          <button type="button" class="refill-btn" id="refillBtn" hidden>
+            Refill $1,000
+          </button>
+        </div>
+      </div>
+
+      <!-- Play Action Controls -->
+      <div class="dock-panel action-panel" id="actionPanel" hidden>
+        <div class="play-buttons">
+          <button type="button" class="action-btn btn-hit" id="btnHit" data-action="hit">
+            <span class="action-label">Hit</span>
+            <kbd>H</kbd>
+          </button>
+          <button type="button" class="action-btn btn-stand" id="btnStand" data-action="stand">
+            <span class="action-label">Stand</span>
+            <kbd>S</kbd>
+          </button>
+          <button type="button" class="action-btn btn-double" id="btnDouble" data-action="double">
+            <span class="action-label">Double</span>
+            <kbd>D</kbd>
+          </button>
+          <button type="button" class="action-btn btn-split" id="btnSplit" data-action="split">
+            <span class="action-label">Split</span>
+            <kbd>P</kbd>
+          </button>
+          <button type="button" class="action-btn btn-surrender" id="btnSurrender" data-action="surrender">
+            <span class="action-label">Surrender</span>
+            <kbd>R</kbd>
+          </button>
+        </div>
+
+        <div class="hint-divider" aria-hidden="true"></div>
+
+        <button type="button" class="hint-btn" id="btnHint" title="Reveal the correct basic strategy play (? or I)">
+          <span class="hint-spark" aria-hidden="true">?</span>
+          <span class="action-label">Hint</span>
+          <kbd>?</kbd>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Basic Strategy Chart Modal -->
+  <div class="modal-backdrop" id="chartModal" hidden role="dialog" aria-modal="true" aria-labelledby="chartModalTitle">
+    <div class="modal-card modal-chart">
+      <div class="modal-header">
+        <div>
+          <h2 id="chartModalTitle">Basic Strategy Chart</h2>
+          <p class="modal-subtitle" id="chartFocusSubtitle">Optimal multi-deck S17 basic strategy</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="chartModal" aria-label="Close chart">✕</button>
+      </div>
+      <div class="modal-body chart-modal-body">
+        <div class="chart-table-wrap" id="strategyChartContainer"></div>
+        <aside class="chart-legend" aria-label="Chart legend">
+          <h3>Legend</h3>
+          <ul class="legend-list">
+            <li><span class="code-pill code-h">H</span><span>Hit</span></li>
+            <li><span class="code-pill code-s">S</span><span>Stand</span></li>
+            <li><span class="code-pill code-p">P</span><span>Split pair</span></li>
+            <li><span class="code-pill code-dh">D/H</span><span>Double if allowed, else Hit</span></li>
+            <li><span class="code-pill code-ds">D/S</span><span>Double if allowed, else Stand</span></li>
+            <li><span class="code-pill code-ph">P/H</span><span>Split if DAS allowed, else Hit</span></li>
+            <li id="legendRH"><span class="code-pill code-rh">R/H</span><span>Surrender if allowed, else Hit</span></li>
+            <li class="h17-legend-item" id="legendRS" hidden><span class="code-pill code-rs">R/S</span><span>Surrender if allowed, else Stand</span></li>
+            <li class="h17-legend-item" id="legendRP" hidden><span class="code-pill code-rp">R/P</span><span>Surrender if allowed, else Split</span></li>
+          </ul>
+          <div class="legend-note" id="chartActiveCallout" hidden></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mistakes Log Modal -->
+  <div class="modal-backdrop" id="mistakesModal" hidden role="dialog" aria-modal="true" aria-labelledby="mistakesModalTitle">
+    <div class="modal-card modal-mistakes">
+      <div class="modal-header">
+        <div>
+          <h2 id="mistakesModalTitle">Mistake Log</h2>
+          <p class="modal-subtitle" id="mistakesSubtitle">Review wrong plays from this session</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="mistakesModal" aria-label="Close mistake log">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="mistakesList" class="mistakes-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" id="clearStatsBtn">Reset Stats &amp; Log</button>
+        <button type="button" class="primary-small-btn" data-close-modal="mistakesModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules & Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card modal-settings">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">Table Rules &amp; Trainer Settings</h2>
+          <p class="modal-subtitle">Strategy chart updates automatically for S17 / H17, European (ENHC), DAS, and Surrender</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="settingsModal" aria-label="Close settings">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="settings-section">
+          <h3>Trainer Behavior</h3>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">Strict Mode (block wrong plays)</span>
+              <span class="setting-desc">When off, mistakes are pointed out and your play still executes. When on, you must pick the correct play to continue.</span>
+            </div>
+            <input type="checkbox" id="optStrictMode" />
+          </label>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">Show green confirmation on correct plays</span>
+              <span class="setting-desc">Briefly confirm every right decision in the banner.</span>
+            </div>
+            <input type="checkbox" id="optShowCorrect" checked />
+          </label>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">Sound effects</span>
+              <span class="setting-desc">Subtle card, chip, and feedback tones.</span>
+            </div>
+            <input type="checkbox" id="optSound" checked />
+          </label>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">Deal Focus</span>
+              <span class="setting-desc">Synced with the 3-way toggle on the table (Regular, Pairs, or With Ace).</span>
+            </div>
+            <select id="optDealFocus">
+              <option value="all">Regular (All Hands)</option>
+              <option value="pairs">Pairs (2 Same Cards)</option>
+              <option value="soft">With Ace (Soft Hands)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <h3>Table Rules</h3>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">Number of Decks</span>
+              <span class="setting-desc">Standard shoe size (reshuffles at ~75% penetration).</span>
+            </div>
+            <select id="optDecks">
+              <option value="1">1 Deck</option>
+              <option value="2">2 Decks</option>
+              <option value="4">4 Decks</option>
+              <option value="6" selected>6 Decks</option>
+              <option value="8">8 Decks</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">Double After Split (DAS)</span>
+              <span class="setting-desc">Controls P/H cells on the chart (2,2 · 3,3 · 4,4 · 6,6).</span>
+            </div>
+            <input type="checkbox" id="optDas" checked />
+          </label>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">Allow Surrender (Late Surrender)</span>
+              <span class="setting-desc">Uncheck to disable all surrenders — hides the Surrender button and replaces R/H, R/S, R/P on the strategy chart.</span>
+            </div>
+            <input type="checkbox" id="optSurrender" checked />
+          </label>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">Dealer Hits Soft 17 (H17)</span>
+              <span class="setting-desc">Automatically switches basic strategy for H17 (11 vs A, A,7 vs 2, A,8 vs 6, and H17 surrenders vs Ace).</span>
+            </div>
+            <input type="checkbox" id="optH17" />
+          </label>
+          <label class="setting-row">
+            <div>
+              <span class="setting-title">European Rules (No Hole Card / ENHC)</span>
+              <span class="setting-desc">Dealer draws no hole card until you finish — doubles &amp; splits lose to dealer Blackjack. Updates strategy on 11 vs 10/A, 8,8 vs 10/A, and A,A vs A.</span>
+            </div>
+            <input type="checkbox" id="optEuropean" />
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <h3>Session</h3>
+          <div class="settings-btn-row">
+            <button type="button" class="secondary-btn" id="resetBankrollBtn">Reset Bankroll ($1,000)</button>
+            <button type="button" class="secondary-btn" id="resetStatsSettingsBtn">Reset Accuracy Stats</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="primary-small-btn" data-close-modal="settingsModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="strategy.js"></script>
+  <script src="engine.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
